@@ -1,0 +1,42 @@
+Bedrock allowlist support case — evidence log
+=============================================
+Date (local, UTC+8): 2026-12-28 22:04
+Account: 896370295930 (MedThread)
+Submitted via: AWS Support Center (classic experience, guided intake) -> Create a case
+Case ID: 179846665000007
+Created (UTC): 2026-12-28T14:04:10.237Z
+Status at creation: Work in progress
+Severity: General question (Basic Support)
+Category: Account Activation, Bedrock Allowlisting
+Language: English
+Contact: 3286218437@qq.com
+
+Why: invoking bedrock-runtime Converse with model deepseek.v3.2 in us-east-1 returned
+  ValidationException: "To access Amazon Bedrock, you must provide further information
+  so we can verify you are a corporate customer and that we can grant you access given
+  applicable law and internal policy. Please submit a request here: ...categoryCode=bedrock-allowlisting"
+
+Note: `aws support create-case` / `describe-cases` fail on Basic Support with
+SubscriptionRequiredException ("Amazon Web Services Premium Support Subscription is
+required"), and the earlier CLI attempt never produced a case (Account Resolution
+Center / Support Cases listed zero cases). The case above was therefore created in
+the AWS Support Center web console.
+
+Disclosed in the case (factual, no invented company):
+  Company Full Name: Individual developer (not a registered company)
+  Account IDs to request allowlisting for: 896370295930
+  Bedrock for internal employees: NO
+  Bedrock for external products/services: NO
+  Target user countries/regions: Global
+  Corporate Registration Certificate attached: NO
+  Use case: hackathon project; deepseek.v3.2 only narrates already-computed findings;
+            app runs fully without Bedrock and fails closed to narration: null;
+            a few dozen short Converse requests per day; $5 monthly AWS Budget alert configured.
+
+Payment-method status re-checked afterwards (Billing -> Payment preferences):
+  "身份验证成功 / 您的身份信息已通过验证，可以用人民币付款。"
+  Default method: Mastercard •••• 9271, TIAN DESHENG, 09/2034, China Merchants Bank Yinchuan Xixia Sub-branch, Yinchuan, Ningxia 750021, China.
+  The three "Account Alert: error confirming payment method" e-mails are timestamped
+  18:49, 18:57 and 19:13 (UTC+8). The payment preferences page checked at 21:50 (UTC+8)
+  shows identity verification succeeded and the card set as default; no newer AWS alert
+  e-mail had arrived in the 2.5 hours after 19:13.
