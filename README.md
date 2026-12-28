@@ -25,14 +25,40 @@ this submission.
 
 | Area | State |
 |---|---|
-| English deterministic engine (`app/services/en/`) | working — 30 tests: dates, timeline, reconciliation R1–R6, crisis screen |
-| English-first UI (`/en`) | working — `?demo=1` loads a worked example |
+| English deterministic engine, Python (`app/services/en/`) | working — 30 tests: dates, timeline, reconciliation R1–R6, crisis screen |
+| English deterministic engine, TypeScript (`web/src/lib/engine/`) | working — 26 equivalent tests, same rule IDs and output shape |
+| Next.js single app (`web/`) | working — `/` UI + `POST /api/analyze`, `next build` passes |
+| English-first UI on FastAPI (`/en`) | working — `?demo=1` loads a worked example |
 | Global emergency numbers | working on the English path (911/999/112/120, 988/116 123/13 11 14/12356) |
 | Chinese-language path (legacy prototype) | kept unchanged — 387 baseline tests pass |
-| Bedrock narration adapter | pending |
+| Bedrock narration adapter (`web/src/lib/narrate.ts`) | implemented, off by default; needs AWS credentials to call `deepseek.v3.2` |
 | Amplify Gen 3 deployment | pending |
 
+## Architecture
+
+```
+web/                         Next.js 15 app (the Amplify target, single deployable)
+  src/lib/engine/            TypeScript port of the Python engine (no model in the loop)
+  src/lib/handle.ts          framework-free POST /api/analyze handler
+  src/lib/narrate.ts         optional Bedrock DeepSeek-V3.2 narration layer
+  src/app/                   English UI + /api/analyze route
+app/services/en/             Python reference engine (same rules, same tests)
+app/                         legacy Chinese prototype kept for the 387 baseline tests
+```
+
 ## Run locally
+
+Next.js app (the submission target):
+
+```bash
+cd web
+npm install
+npm test            # 29 tests: 26 engine + 3 handler
+npm run build
+npm run dev         # http://127.0.0.1:3000/?demo=1
+```
+
+Python reference engine:
 
 ```bash
 python -m venv .venv
@@ -42,11 +68,16 @@ python -m venv .venv
 # open http://127.0.0.1:8000/en?demo=1
 ```
 
-API: `POST /api/v1/en/analyze` takes `documents[]`, `current_medications[]`,
-`allergies[]`, `as_of`, `question` and returns the dated timeline plus conflict
-findings with verbatim evidence.
+## Model layer (Bedrock)
 
-Environment variables for the model layer are documented in `app/services/llm.py`.
+`web/src/lib/narrate.ts` calls Amazon Bedrock with the Converse API. Defaults:
+`BEDROCK_MODEL_ID=deepseek.v3.2`, `AWS_REGION=us-east-1`. The call is skipped
+unless `BEDROCK_ENABLED=1` or AWS credentials are present, and any error degrades
+to `narration: null` so the rule output is always shown. The model only rewrites
+the structured findings; it never computes dates or severities.
+
+Environment variables for the legacy Python model layer are documented in
+`app/services/llm.py`.
 
 ## Docs
 

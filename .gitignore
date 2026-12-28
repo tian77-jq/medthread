@@ -29,3 +29,8 @@ Thumbs.db
 tools/cloudflared.exe
 
 .venv/
+
+# Next.js web app
+web/node_modules/
+web/.next/
+web/out/
