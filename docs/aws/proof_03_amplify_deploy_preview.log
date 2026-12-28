@@ -1,0 +1,8 @@
++ node scripts/patch-amplify-esm.mjs
+proxy-entrypoint.mjs already uses esm
+zip: 6155099 bytes | sha256: 4/WW5v9dwBtw+D652YqP7xOvL6D5UwWAjmS+LZuuGjU=
+upload ok: 50a8ea87-221d-4d42-a105-67d73e1bc849
+deployment: bv84o7r0ou status: QUEUED
+0 s: QUEUED None 
+10 s: SUCCEEDED https://bv84o7r0ou--medthread.amplify.app 
+RESULT: {"Status": "SUCCEEDED", "DomainName": "https://bv84o7r0ou--medthread.amplify.app", "StatusReason": null}

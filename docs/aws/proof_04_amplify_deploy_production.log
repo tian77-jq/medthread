@@ -1,0 +1,8 @@
++ node scripts/patch-amplify-esm.mjs
+proxy-entrypoint.mjs already uses esm
+zip: 6155099 bytes | sha256: 4/WW5v9dwBtw+D652YqP7xOvL6D5UwWAjmS+LZuuGjU=
+upload ok: 9a837b2a-dc9a-4842-b289-8d1aadbdd46b
+deployment: ypono2dvhn status: QUEUED
+0 s: QUEUED None 
+20 s: SUCCEEDED https://ypono2dvhn--medthread.amplify.app 
+RESULT: {"Status": "SUCCEEDED", "DomainName": "https://ypono2dvhn--medthread.amplify.app", "StatusReason": null}
