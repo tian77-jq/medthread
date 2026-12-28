@@ -11,8 +11,8 @@ this submission.
 
 - **Live app (AWS Amplify, production):** https://ypono2dvhn--medthread.amplify.app/?demo=1
 - **Source:** https://github.com/tian77-jq/medthread — MIT License (see `LICENSE`)
-- **Demo video:** _(link added on submission)_
-- **Article (AWS Builder Center):** _(link added on submission)_
+- **Demo video:** https://v.youku.com/v_show/id_XNjYzMzYxOTkyOA==.html (Youku; public once platform review completes)
+- **Article (AWS Builder Center):** https://builder.aws.com/project/3O6Sf1Q98s6Zaqc6dOXn6ajPIPB/medthread-a-deterministic-medication-timeline-a-family-caregiver-can-actually-check
 
 ## What it does
 

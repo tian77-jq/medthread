@@ -44,3 +44,6 @@ amplify.local.json
 web/amplify.local.json
 .secrets/
 web/.secrets/
+
+# WorkBuddy generated media metadata
+*.miora

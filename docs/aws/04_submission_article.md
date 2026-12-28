@@ -4,7 +4,7 @@
 **Track:** AWS Amplify Your Ideas
 **Live app:** https://ypono2dvhn--medthread.amplify.app/?demo=1
 **Code repository:** https://github.com/tian77-jq/medthread (MIT License)
-**Demo video:** _(link added on submission)_
+**Demo video:** https://v.youku.com/v_show/id_XNjYzMzYxOTkyOA==.html
 
 ## The problem
 

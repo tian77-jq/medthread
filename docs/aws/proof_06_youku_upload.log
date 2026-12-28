@@ -1,0 +1,31 @@
+# Proof 06 — Demo video hosted on Youku (upload + publish record)
+# Timestamp (UTC+8): 2026-12-28 22:52 ~ 22:58
+# Host: Youku creator centre (mp.youku.com), account uid 4487282816 (SMS login 18271789657)
+
+[1] Upload
+page      : https://mp.youku.com/new/upload
+file      : D:/MedThread/docs/aws/MedThread_demo.mp4 (4,220,771 bytes)
+progress  : "已上传 4.03 MB/4.03 MB | 上传完成 | 100%"
+
+[2] Publish form (submitted 2026-12-28 22:57:50)
+title     : MedThread：给家庭照护者的确定性用药时间线 #AWSAmplifyCompetition
+tags      : 用药安全, AgentToolkit, MedThread, AmplifyCompetition, AWSAmplify
+category  : 其他 (other)
+privacy   : 完全公开 (public, shareState=open)
+declaration: 作品含AI合成内容 (selfDeclaration=AI)
+duration  : 114.03 s
+stream    : 1080P (encodeStatus=succeeded)
+
+[3] Video identity (from https://mp.youku.com/video/get?publishStatus=checking)
+id        : 1658404982
+encodedId : XNjYzMzYxOTkyOA==
+state     : checking / censoring / 审核中
+page url  : https://v.youku.com/v_show/id_XNjYzMzYxOTkyOA==.html
+at 23:04  : page reachable, title renders, body shows "该视频正在审核中......" (awaiting platform review)
+
+[4] Raw API snapshot
+saved to  .workbuddy/youku_video_api.json  (workspace working copy)
+
+note: Youku is the only reachable video host from this machine
+(YouTube/Vimeo/Facebook blocked by local network); review is asynchronous —
+the URL above becomes publicly playable once Youku review passes.
