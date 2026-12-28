@@ -23,8 +23,10 @@ this submission.
 3. **Medication reconciliation.** Fixed rules compare the medication list with what the
    documents say happened: stopped-but-listed, started-but-not-recorded, allergy conflicts,
    drug–drug interactions, duplicate therapy, and a most-recent blood pressure still high.
-4. **The model only narrates.** A language model phrases the findings in plain language;
-   it never computes a date, never decides a conflict, and never sees a crisis message.
+4. **The model only narrates.** When Bedrock access is available, a language model phrases the
+   findings in plain language; it never computes a date, never decides a conflict, and never sees
+   a crisis message. On the current AWS account Bedrock is not approved (see Status), so the
+   deployed app returns `narration: null` and shows the deterministic findings only.
 
 ## Status
 
@@ -36,7 +38,7 @@ this submission.
 | English-first UI on FastAPI (`/en`) | working — `?demo=1` loads a worked example |
 | Global emergency numbers | working on the English path (911/999/112/120, 988/116 123/13 11 14/12356) |
 | Chinese-language path (legacy prototype) | kept unchanged — 387 baseline tests pass |
-| Bedrock narration adapter (`web/src/lib/narrate.ts`) | implemented, off by default; degrades to `narration: null` when model access is unavailable (account allowlisting pending) |
+| Bedrock narration adapter (`web/src/lib/narrate.ts`) | implemented, off by default; **Bedrock access declined 2026-12-28** (case 179846665000007 — account-level corporate verification blocks every model probed: Nova, DeepSeek, Titan; Anthropic also region-blocked) — live app runs deterministic-only with `narration: null` |
 | Amplify Gen 3 deployment | live — app `medthread`, production https://ypono2dvhn--medthread.amplify.app (HTTP 200, `POST /api/analyze` verified) |
 
 ## Architecture
@@ -76,7 +78,12 @@ python -m venv .venv
 ## Model layer (Bedrock)
 
 `web/src/lib/narrate.ts` calls Amazon Bedrock with the Converse API. Defaults:
-`BEDROCK_MODEL_ID=deepseek.v3.2`, `AWS_REGION=us-east-1`. The call is skipped
+`BEDROCK_MODEL_ID=deepseek.v3.2`, `AWS_REGION=us-east-1`. Status: AWS Support declined the
+model-access request for this account on 2026-12-28 (case 179846665000007 — corporate
+verification required; the same error is returned for `amazon.nova-micro-v1:0`,
+`amazon.nova-lite-v1:0`, `amazon.nova-2-lite-v1:0`, `deepseek.r1-v1:0`, `deepseek.v3.2`;
+Anthropic models are blocked for the region as well). The live deployment therefore runs with
+narration disabled; the code path stays ready for an account that is approved. The call is skipped
 unless `BEDROCK_ENABLED=1` or AWS credentials are present, and any error degrades
 to `narration: null` so the rule output is always shown. The model only rewrites
 the structured findings; it never computes dates or severities.

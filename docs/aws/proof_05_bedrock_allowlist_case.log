@@ -40,3 +40,20 @@ Payment-method status re-checked afterwards (Billing -> Payment preferences):
   18:49, 18:57 and 19:13 (UTC+8). The payment preferences page checked at 21:50 (UTC+8)
   shows identity verification succeeded and the card set as default; no newer AWS alert
   e-mail had arrived in the 2.5 hours after 19:13.
+
+## Outcome — 2026-12-28 23:19 (UTC+8): request DECLINED
+AWS Support e-mail reply (case 179846665000007, subject: 回复:[案例 179846665000007] 亚马逊基岩模型访问允许列表请求 - deepseek.v3.2, us-east-1 (账户 896370295930)):
+  "目前我们无法批准你的请求。可访问性会随着时间的推移而自动改变。"
+  (We are currently unable to approve your request. Accessibility may change over time on its own.)
+
+Follow-up probes from this account (bedrock-runtime converse, us-east-1, maxTokens=8, 23:22 UTC+8):
+  amazon.nova-micro-v1:0, amazon.nova-lite-v1:0, amazon.nova-2-lite-v1:0, deepseek.r1-v1:0, deepseek.v3.2
+    -> ValidationException: "To access Amazon Bedrock, you must provide further information so we can
+       verify you are a corporate customer and that we can grant you access given applicable law and
+       internal policy. Please submit a request here: .../bedrock-allowlisting"
+  anthropic.claude-haiku-4-5-20251001-v1:0
+    -> ValidationException: "Access to Anthropic models is not allowed from unsupported countries, regions, or territories."
+
+Conclusion: Bedrock is blocked at the ACCOUNT level for every model probed (corporate verification
+required), and Anthropic models are additionally region-blocked. The deployed app therefore stays on
+the deterministic path with narration = null. No further Bedrock work is possible on this account.
