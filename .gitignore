@@ -38,6 +38,8 @@ web/out/
 # AWS Amplify Gen 3 local build state (do not commit)
 .amplify/
 web/.amplify/
+web/.open-next/
+web/amplify.local.json
 amplify.local.json
 web/amplify.local.json
 .secrets/

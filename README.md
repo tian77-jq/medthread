@@ -9,6 +9,11 @@ engine. This repository is self-contained: new name, new English engine, new int
 global emergency numbers. The prototype itself is not included here and is not part of
 this submission.
 
+- **Live app (AWS Amplify, production):** https://ypono2dvhn--medthread.amplify.app/?demo=1
+- **Source:** https://github.com/tian77-jq/medthread — MIT License (see `LICENSE`)
+- **Demo video:** _(link added on submission)_
+- **Article (AWS Builder Center):** _(link added on submission)_
+
 ## What it does
 
 1. **Crisis screen first.** Self-harm, overdose and poisoning phrases are caught by code
@@ -31,8 +36,8 @@ this submission.
 | English-first UI on FastAPI (`/en`) | working — `?demo=1` loads a worked example |
 | Global emergency numbers | working on the English path (911/999/112/120, 988/116 123/13 11 14/12356) |
 | Chinese-language path (legacy prototype) | kept unchanged — 387 baseline tests pass |
-| Bedrock narration adapter (`web/src/lib/narrate.ts`) | implemented, off by default; needs AWS credentials to call `deepseek.v3.2` |
-| Amplify Gen 3 deployment | pending |
+| Bedrock narration adapter (`web/src/lib/narrate.ts`) | implemented, off by default; degrades to `narration: null` when model access is unavailable (account allowlisting pending) |
+| Amplify Gen 3 deployment | live — app `medthread`, production https://ypono2dvhn--medthread.amplify.app (HTTP 200, `POST /api/analyze` verified) |
 
 ## Architecture
 
