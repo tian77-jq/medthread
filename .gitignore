@@ -34,3 +34,11 @@ tools/cloudflared.exe
 web/node_modules/
 web/.next/
 web/out/
+
+# AWS Amplify Gen 3 local build state (do not commit)
+.amplify/
+web/.amplify/
+amplify.local.json
+web/amplify.local.json
+.secrets/
+web/.secrets/

@@ -83,4 +83,6 @@ Environment variables for the legacy Python model layer are documented in
 
 - `docs/aws/01_执行计划与AWS清单.md` — deadline plan, AWS account checklist, 8 required materials
 - `docs/aws/02_演示脚本.md` — 3-minute demo script
+- `docs/aws/03_副本适配清单.md` — brand, engine and file changes applied to this standalone edition
+- `docs/aws/04_submission_article.md` — 500+ word English submission article with running-cost estimate
 - `docs/archive/README_pre_aws.md` — the prototype README kept for reference
