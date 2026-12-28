@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedThread · 医疗智能体</title>
+<style>
+  :root {
+    --bg: #f6f8fb; --panel: #ffffff; --ink: #1f2733; --muted: #8993a4;
+    --accent: #2f6fed; --line: #e6eaf0; --danger: #d64545; --ok: #2f9e6e;
+    --soft: #eef3fd;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: var(--bg); color: var(--ink); display: flex; }
+
+  /* 左栏：只放身份与上下文，不放功能入口（功能都在对话里） */
+  aside { width: 220px; flex: 0 0 220px; background: #1b2432; color: #cbd3e0;
+          padding: 20px 16px; display: flex; flex-direction: column; gap: 6px; }
+  aside .brand { font-size: 17px; font-weight: 600; color: #fff; }
+  aside .sub { font-size: 12px; color: #7f8aa0; line-height: 1.5; margin-bottom: 14px; }
+  aside label { font-size: 12px; color: #7f8aa0; margin-top: 10px; }
+  aside select { width: 100%; padding: 8px; border-radius: 6px; border: none;
+                 background: #2a3548; color: #eef2f8; font-size: 13px; }
+  aside .tip { margin-top: auto; font-size: 11px; color: #6c7890; line-height: 1.7; }
+
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  header { padding: 12px 22px; background: var(--panel); border-bottom: 1px solid var(--line);
+           font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
+  header .badge { color: var(--ok); }
+
+  #chat { flex: 1; overflow-y: auto; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 720px; padding: 12px 15px; border-radius: 12px; font-size: 14px;
+         line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; max-width: 560px; }
+  .msg.agent { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); }
+  .msg.err { align-self: flex-start; background: #fdf0f0; border: 1px solid #f3c6c6; color: var(--danger); }
+
+  .src { margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--line);
+         font-size: 12px; color: var(--muted); }
+  .src summary { cursor: pointer; color: var(--accent); }
+  .src ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.8; }
+  .warn { color: #b06a00; }
+
+  footer { padding: 12px 20px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+  .box { display: flex; gap: 10px; align-items: flex-end; }
+  textarea { flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+             font-size: 14px; font-family: inherit; resize: none; height: 46px; max-height: 140px; line-height: 1.5; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  button { padding: 12px 20px; background: var(--accent); color: #fff; border: none;
+           border-radius: 10px; font-size: 14px; cursor: pointer; height: 46px; }
+  button:disabled { background: #b9c6e4; cursor: default; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 7px; }
+
+  /* 视觉二选一：经典工作台 → 新版落地页 */
+  .switch { margin-top: 10px; padding-top: 10px; border-top: 1px solid #2a3548; }
+  .switch a { color: #7fa3ff; font-size: 12px; text-decoration: none; }
+  .switch a:hover { color: #a9c1ff; text-decoration: underline; }
+  .msg-meta { font-size: 11px; opacity: .65; margin-top: 4px; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">MedThread</div>
+  <div class="sub">医疗智能体<br>健康问答 · 患者档案 · 情绪感知</div>
+
+  <label for="role">当前身份</label>
+  <select id="role">
+    <option value="doctor">医生</option>
+    <option value="nurse">护士</option>
+    <option value="family">家属</option>
+    <option value="patient">患者本人</option>
+  </select>
+
+  <label for="patient-sel">患者上下文</label>
+  <select id="patient-sel"><option value="">（未指定）</option></select>
+
+  <label for="tone">回答口吻</label>
+  <select id="tone" title="代码识别用户情绪，模型按这个口吻回答">
+    <option value="warm">温暖体贴</option>
+    <option value="plain">通俗大白话</option>
+    <option value="concise">专业简洁</option>
+    <option value="formal">严谨书面</option>
+  </select>
+
+  <div class="tip">
+    身份决定能看哪些字段，越权字段显示为 &lt;无权限&gt;。<br>
+    代码先识别你的情绪状态并落库，模型再判断你想问什么、用人话回答。<br>
+    自伤、过量等危险信号由代码安全底线拦截。
+  </div>
+
+  <div class="switch">
+    <a href="/">← 新版界面</a>
+  </div>
+</aside>
+
+<main>
+  <header>
+    <span>MedThread 控制台</span>
+    <span id="status" class="badge">连接中…</span>
+  </header>
+  <div id="chat"></div>
+  <footer>
+    <div class="box">
+      <textarea id="input" placeholder="说说哪里不舒服，比如：最近总是头晕乏力是怎么回事"></textarea>
+      <button id="send">发送</button>
+    </div>
+    <div class="hint">可问：头疼脑热等不适 · 用药疑问与联合用药 · 体检报告解读 · 饮食预防 · 患者档案与用药记录</div>
+  </footer>
+</main>
+
+<script>
+const TOKEN = "dev-token-0000";
+let role = "doctor";
+let patientCtx = "";
+
+const $ = (id) => document.getElementById(id);
+
+function addMsg(text, kind, sources, meta) {
+  const box = document.createElement("div");
+  box.className = "msg " + kind;
+  box.appendChild(document.createTextNode(text));
+  if (meta) {
+    const m = document.createElement("div");
+    m.className = "msg-meta";
+    m.textContent = meta;
+    box.appendChild(m);
+  }
+
+  if (sources && sources.length) {
+    const det = document.createElement("details");
+    det.className = "src";
+    const sum = document.createElement("summary");
+    sum.textContent = "参考来源（" + sources.length + "）";
+    det.appendChild(sum);
+    const ul = document.createElement("ul");
+    sources.forEach(s => {
+      const li = document.createElement("li");
+      if (s.type === "drug_reference") {
+        li.textContent = "药典条目：" + s.name + "（" + (s.source || "来源未标注") + "）";
+        if (s.review_status && s.review_status !== "verified") {
+          li.className = "warn";
+          li.textContent += " · 未经药师复核";
+        }
+      } else if (s.type === "patient_record") {
+        li.textContent = "患者档案 " + s.patient_id + "（可见字段 " + (s.fields || []).length + " 项，角色 " + s.rbac_role + "）";
+      } else if (s.type === "safety_policy") {
+        li.textContent = "安全边界策略：" + s.name;
+      } else if (s.type === "model_knowledge") {
+        li.className = "warn";
+        li.textContent = "通用医学知识（AI 生成）" + (s.model ? " · " + s.model : "") + (s.note ? " — " + s.note : "");
+      } else if (s.type === "general_knowledge") {
+        li.className = "warn";
+        li.textContent = "通用健康参考" + (s.note ? " — " + s.note : "");
+      } else {
+        li.textContent = JSON.stringify(s);
+      }
+      ul.appendChild(li);
+    });
+    det.appendChild(ul);
+    box.appendChild(det);
+  }
+
+  $("chat").appendChild(box);
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+
+async function callApi(path, body) {
+  const headers = {
+    "Authorization": "Bearer " + TOKEN,
+    "X-Role": role,
+    "X-Patient-Id": patientCtx || "",
+  };
+  if (body) headers["Content-Type"] = "application/json";
+  const res = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const d = data.detail;
+    if (d && typeof d === "object") {
+      throw new Error((d.code || "ERROR") + (d.reason ? "：" + d.reason : "") + "。" + (d.message || ""));
+    }
+    throw new Error(typeof d === "string" ? d : ("HTTP " + res.status));
+  }
+  return data;
+}
+
+async function send() {
+  const el = $("input");
+  const text = el.value.trim();
+  if (!text) return;
+  el.value = "";
+  el.style.height = "46px";
+  addMsg(text, "user");
+
+  const btn = $("send");
+  btn.disabled = true;
+  btn.textContent = "…";
+  try {
+    let sid = "wb-anon";
+    try {
+      sid = localStorage.getItem("medagent-wb-sid") || ("wb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
+      localStorage.setItem("medagent-wb-sid", sid);
+    } catch (e2) { /* 忽略 */ }
+    const payload = { question: text, session_id: sid };
+    if (patientCtx) payload.patient_id = patientCtx;
+    if ($("tone")) payload.tone = $("tone").value;
+    const d = await callApi("/api/v1/chat", payload);
+    const st = d.user_state;
+    let meta = "";
+    if (st) meta = "意图：" + (d.intent_zh || "—") + " · 感知状态：" + st.emotion_zh + " · 口吻：" + st.tone_zh;
+    if (d.model_unavailable) meta += " · 模型暂时没连上，先给备用回答";
+    addMsg(d.answer, "agent", d.sources, meta);
+  } catch (e) {
+    addMsg(String(e.message || e), "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "发送";
+  }
+}
+
+$("send").onclick = send;
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+});
+$("input").addEventListener("input", (e) => {
+  e.target.style.height = "46px";
+  e.target.style.height = Math.min(140, e.target.scrollHeight) + "px";
+});
+$("role").onchange = (e) => { role = e.target.value; };
+$("patient-sel").onchange = (e) => { patientCtx = e.target.value; };
+
+(async function init() {
+  try {
+    const h = await callApi("/health");
+    const ok = h.llm && h.llm.configured;
+    $("status").textContent = ok
+      ? ("模型已就绪 · " + (h.llm.model || ""))
+      : "模型未配置（兜底模式）";
+    if (!ok) $("status").style.color = "var(--danger)";
+  } catch (e) {
+    $("status").textContent = "服务未连接";
+    $("status").style.color = "var(--danger)";
+  }
+  try {
+    const d = await callApi("/api/v1/patients");
+    const sel = $("patient-sel");
+    (d.patient_ids || []).forEach(id => {
+      const o = document.createElement("option");
+      o.value = id; o.textContent = id;
+      sel.appendChild(o);
+    });
+  } catch (e) { /* 患者角色无枚举权限，忽略 */ }
+  addMsg("你好，我是 MedThread。哪里不舒服、用药有疑问、报告看不懂，都可以直接问我。", "agent");
+})();
+</script>
+</body>
+</html>

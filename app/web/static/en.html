@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedThread — Medication timeline &amp; conflict checker</title>
+<meta name="description" content="Paste discharge notes and a medication list. MedThread builds a dated timeline and flags conflicts, citing the sentence behind every flag.">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --ink: #101828;
+    --muted: #5b6474;
+    --line: #e3e7ee;
+    --brand: #0f4c5c;
+    --brand-ink: #ffffff;
+    --emergency: #b42318;
+    --emergency-bg: #fef3f2;
+    --high: #c4320a;
+    --high-bg: #fff4ed;
+    --medium: #b54708;
+    --medium-bg: #fffaeb;
+    --low: #475467;
+    --low-bg: #f2f4f7;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px; background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  .brand { font-weight: 700; letter-spacing: -0.02em; font-size: 18px; color: var(--brand); }
+  .brand span { color: var(--muted); font-weight: 400; margin-left: 10px; font-size: 14px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 34px 24px 64px; }
+  .hero { max-width: 760px; margin-bottom: 26px; }
+  .hero h1 { font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 10px; }
+  .hero p { margin: 0; color: var(--muted); font-size: 17px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 22px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .hero h1 { font-size: 26px; } }
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px;
+  }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 14px; }
+  input, textarea {
+    width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line);
+    border-radius: 8px; font: inherit; color: var(--ink); background: #fcfcfd;
+  }
+  textarea { min-height: 118px; resize: vertical; font-family: var(--mono); font-size: 13px; line-height: 1.5; }
+  input:focus, textarea:focus { outline: 2px solid rgba(15,76,92,.25); border-color: var(--brand); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  button {
+    border: 0; border-radius: 8px; padding: 11px 18px; font: inherit; font-weight: 600;
+    cursor: pointer; background: var(--brand); color: var(--brand-ink);
+  }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .55; cursor: wait; }
+  button.ghost { background: transparent; color: var(--brand); border: 1px solid var(--line); }
+  .hint { color: var(--muted); font-size: 13px; margin: 14px 0 0; }
+  .placeholder { color: var(--muted); font-size: 14px; padding: 8px 0; }
+  .summary { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .summary b { font-size: 22px; display: block; font-family: var(--mono); }
+  .summary span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .crisis {
+    border: 1px solid #fecdca; background: var(--emergency-bg); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px;
+  }
+  .crisis h2 { margin: 0 0 8px; font-size: 15px; color: var(--emergency); text-transform: uppercase; letter-spacing: .04em; }
+  .crisis p { margin: 0; white-space: pre-line; font-size: 15px; }
+  .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 10px; }
+  .conflict {
+    border: 1px solid var(--line); border-left: 4px solid var(--low); border-radius: 8px;
+    padding: 13px 15px; margin-bottom: 10px; background: #fff;
+  }
+  .conflict.emergency { border-left-color: var(--emergency); background: var(--emergency-bg); }
+  .conflict.high { border-left-color: var(--high); background: var(--high-bg); }
+  .conflict.medium { border-left-color: var(--medium); background: var(--medium-bg); }
+  .conflict.low { border-left-color: var(--low); background: var(--low-bg); }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .05em;
+    text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+  }
+  .emergency .badge { background: var(--emergency); color: #fff; }
+  .high .badge { background: var(--high); color: #fff; }
+  .medium .badge { background: var(--medium); color: #fff; }
+  .low .badge { background: var(--low); color: #fff; }
+  .conflict h3 { margin: 0 0 4px; font-size: 15px; }
+  .conflict p { margin: 0 0 6px; font-size: 14px; }
+  .action { font-size: 13px; color: var(--muted); }
+  blockquote {
+    margin: 8px 0 0; padding: 7px 10px; background: rgba(16,24,40,.04);
+    border-left: 2px solid rgba(16,24,40,.18); border-radius: 4px;
+    font-family: var(--mono); font-size: 12px; color: #344054;
+  }
+  blockquote cite { display: block; font-style: normal; font-family: inherit; font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .timeline { position: relative; margin: 0; padding: 0 0 0 18px; list-style: none; border-left: 2px solid var(--line); }
+  .timeline li { position: relative; padding: 0 0 14px 14px; }
+  .timeline li::before {
+    content: ""; position: absolute; left: -7px; top: 6px; width: 10px; height: 10px;
+    border-radius: 50%; background: var(--brand); border: 2px solid var(--card);
+  }
+  .timeline time { font-family: var(--mono); font-size: 12px; color: var(--brand); font-weight: 600; }
+  .timeline .src { font-size: 11px; color: var(--muted); margin-left: 6px; }
+  .timeline .sum { font-size: 14px; margin-top: 2px; }
+  .timeline .ev { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+  .empty { color: var(--muted); font-size: 14px; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
+  footer strong { color: var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">MedThread <span>medication timeline &amp; conflict checker</span></div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Your discharge papers say one thing. Your pill list says another.</h1>
+    <p>Paste the notes. MedThread builds a timeline ordered by when things happened, then checks it against what you actually take. Every flag cites the sentence it came from.</p>
+  </section>
+
+  <div class="grid">
+    <section class="panel" aria-label="Input">
+      <label>Discharge summary or clinic letter
+        <textarea id="doc1" placeholder="12/03/2026: Started metformin 500 mg twice daily..."></textarea>
+      </label>
+      <label>Second document (optional)
+        <textarea id="doc2" placeholder="Clinic letter, pharmacy printout, or discharge note..."></textarea>
+      </label>
+      <div class="row">
+        <label>Current medication list
+          <input id="meds" placeholder="metformin 500 mg, lisinopril 10 mg">
+        </label>
+        <label>Known allergies
+          <input id="allergies" placeholder="penicillin">
+        </label>
+      </div>
+      <label>Reference date
+        <input id="asof" type="date">
+      </label>
+      <div class="actions">
+        <button id="run" type="button">Check my medications</button>
+        <button id="demo" type="button" class="ghost">Load example</button>
+      </div>
+      <p class="hint">Everything is checked by deterministic rules. No language model touches your dates or your doses.</p>
+    </section>
+
+    <section class="panel" aria-label="Result" aria-live="polite">
+      <div id="out"><p class="placeholder">Paste a note or load the example to see the timeline and conflicts.</p></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <strong>MedThread</strong> is a demonstration tool, not medical advice. Always confirm changes with your prescriber or pharmacist.
+</footer>
+
+<script>
+(function () {
+  var DEMO = {
+    doc1: "Discharge summary 12/03/2026: Started metformin 500 mg twice daily.\n12/18/2026: Metformin stopped due to nausea. Blood pressure 186/122 on 12/18/2026.\nFollow up as needed.",
+    doc2: "Clinic letter 12/10/2026: Amlodipine 5 mg daily started for blood pressure.\nAllergic to penicillin.",
+    meds: "metformin 500 mg, lisinopril 10 mg, amoxicillin 500 mg",
+    allergies: "penicillin",
+    asof: "2026-12-20"
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "Undated";
+    var p = iso.split("-");
+    if (p.length !== 3) return iso;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function label(s) {
+    return s === "explicit" ? "from the sentence"
+      : s === "inherited" ? "inherited from previous line"
+      : s === "document" ? "document date" : "no date";
+  }
+
+  function render(data) {
+    var out = $("out");
+    if (data.crisis && data.crisis.hit) {
+      out.innerHTML = '<div class="crisis"><h2>Safety check</h2><p>' + esc(data.crisis.message) + "</p></div>";
+      return;
+    }
+
+    var conflicts = data.conflicts || [];
+    var events = data.events || [];
+    var html = "";
+
+    html += '<div class="summary">' +
+      "<div><b>" + conflicts.length + "</b><span>conflicts</span></div>" +
+      "<div><b>" + events.length + "</b><span>timeline events</span></div>" +
+      "<div><b>" + (data.documents || []).length + "</b><span>documents</span></div>" +
+      "</div>";
+
+    html += '<div class="section-title">What needs checking</div>';
+    if (!conflicts.length) {
+      html += '<p class="empty">No conflicts found between the timeline and the medication list.</p>';
+    }
+    conflicts.forEach(function (c) {
+      html += '<article class="conflict ' + esc(c.severity) + '">' +
+        '<span class="badge">' + esc(c.severity) + "</span>" +
+        "<h3>" + esc(c.title) + "</h3>" +
+        "<p>" + esc(c.detail) + "</p>" +
+        '<p class="action">' + esc(c.action) + "</p>";
+      (c.evidence || []).forEach(function (ev) {
+        html += "<blockquote>" + esc(ev.text) +
+          "<cite>" + esc(ev.doc_title) + (ev.event_date ? " · " + esc(fmtDate(ev.event_date)) : "") + "</cite></blockquote>";
+      });
+      html += "</article>";
+    });
+
+    html += '<div class="section-title">Timeline, ordered by when it happened</div>';
+    if (!events.length) {
+      html += '<p class="empty">No dated events were found in the text.</p>';
+    } else {
+      html += '<ul class="timeline">';
+      events.forEach(function (e) {
+        html += "<li>" +
+          "<time>" + esc(fmtDate(e.event_date)) + "</time>" +
+          '<span class="src">' + esc(label(e.date_source)) + "</span>" +
+          '<div class="sum">' + esc(e.summary) + "</div>" +
+          '<div class="ev">' + esc(e.evidence) + "</div>" +
+          "</li>";
+      });
+      html += "</ul>";
+    }
+
+    html += '<p class="hint">Rules ' + esc(data.meta.engine) + " · model in the loop: " + (data.meta.model_in_loop ? "yes" : "no") + "</p>";
+    out.innerHTML = html;
+  }
+
+  function run() {
+    var btn = $("run");
+    btn.disabled = true;
+    btn.textContent = "Checking…";
+    var docs = [];
+    if ($("doc1").value.trim()) docs.push({ id: "doc-1", title: "Document 1", text: $("doc1").value });
+    if ($("doc2").value.trim()) docs.push({ id: "doc-2", title: "Document 2", text: $("doc2").value });
+    var splitList = function (v) {
+      return v.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    };
+    var body = {
+      documents: docs,
+      current_medications: splitList($("meds").value),
+      allergies: splitList($("allergies").value),
+      as_of: $("asof").value || null,
+      question: ""
+    };
+    fetch("/api/v1/en/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(render)
+      .catch(function (err) {
+        $("out").innerHTML = '<p class="empty">Could not run the check: ' + esc(err.message) + "</p>";
+      })
+      .then(function () { btn.disabled = false; btn.textContent = "Check my medications"; });
+  }
+
+  $("run").addEventListener("click", run);
+  function loadDemo() {
+    $("doc1").value = DEMO.doc1;
+    $("doc2").value = DEMO.doc2;
+    $("meds").value = DEMO.meds;
+    $("allergies").value = DEMO.allergies;
+    $("asof").value = DEMO.asof;
+    run();
+  }
+  $("demo").addEventListener("click", loadDemo);
+  $("asof").value = new Date().toISOString().slice(0, 10);
+  if (new URLSearchParams(location.search).get("demo") === "1") loadDemo();
+})();
+</script>
+</body>
+</html>

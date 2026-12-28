@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv312/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# 运行时数据（本地数据库 / 审计日志）
+var/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# 环境
+.env
+.env.local
+
+# IDE / 系统
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
+
+tools/cloudflared.exe
+
+.venv/

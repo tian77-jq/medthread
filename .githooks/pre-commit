@@ -1,0 +1,22 @@
+#!/bin/sh
+# pre-commit 钩子：单次提交 ≤30 文件、≤800 行（D3-S1 硬限制）。
+# merge 提交跳过（MERGE_HEAD 存在时 diff 等于整条分支）。
+
+if [ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then
+  exit 0
+fi
+
+files=$(git diff --cached --name-only --diff-filter=ACMR | grep -v '^$' | wc -l)
+lines=$(git diff --cached --numstat | awk '{a+=$1; d+=$2} END {print a+d}')
+
+if [ "$files" -gt 30 ]; then
+  echo "错误：单次提交 $files 个文件，超过 30 上限。请拆分提交。" >&2
+  exit 1
+fi
+
+if [ "$lines" -gt 800 ]; then
+  echo "错误：单次提交 $lines 行，超过 800 行上限。请拆分提交。" >&2
+  exit 1
+fi
+
+exit 0

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedThread · 医疗智能体</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#">
+      <span class="brand-mark">＋</span>
+      <span class="brand-name">MedThread</span>
+      <span class="brand-sub" data-i18n="brand.sub">医疗智能体</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#studio" data-i18n="nav.studio">工作台</a>
+      <a href="#features" data-i18n="nav.features">功能</a>
+      <a href="#research" data-i18n="nav.research">研究</a>
+      <a href="#pricing" data-i18n="nav.pricing">定价</a>
+      <a href="#contact" data-i18n="nav.contact">联系</a>
+    </nav>
+    <div class="nav-right">
+      <a class="classic" href="/workbench" data-i18n="nav.classic">经典界面</a>
+      <button class="signin" id="signin" data-i18n="nav.signin">登录</button>
+      <div class="lang" role="group" aria-label="语言 / Language">
+        <button class="lang-btn active" data-lang="zh">中</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="announce wrap">
+    <span class="new-badge" data-i18n="announce.badge">新</span>
+    <span data-i18n="announce.text">MedThread：会说人话的医疗健康智能体 · 情绪感知 · 意图理解 · 长期记忆 · 隐私保护</span>
+  </div>
+
+  <section class="hero wrap">
+    <h1><span data-i18n="hero.title.a">健康问题，交给</span> <span class="grad" data-i18n="hero.title.b">MedThread。</span></h1>
+    <p class="hero-sub" data-i18n="hero.sub">头疼脑热、用药疑问、报告上的箭头看不懂……直接问。代码先读懂你的情绪，模型再判断你想问什么，用你当下需要的方式讲清楚。你说过的过敏、用药和偏好会形成长期记忆，患者档案按角色脱敏，越权自动拦截。</p>
+    <div class="hero-cta">
+      <a class="btn primary" href="#studio" data-i18n="hero.cta1">开始问答</a>
+      <a class="btn ghost" href="#research" data-i18n="hero.cta2">接入 API</a>
+    </div>
+  </section>
+
+  <section class="studio wrap" id="studio">
+    <div class="studio-head">
+      <div class="tabs" role="tablist" aria-label="工作台 / Studio">
+        <button class="tab active" data-tab="qa" data-i18n="tab.qa">健康问答</button>
+        <button class="tab" data-tab="records" data-i18n="tab.records">患者档案</button>
+      </div>
+      <div class="studio-meta">
+        <span class="status" id="status" data-i18n="status.connecting">连接中…</span>
+        <span class="studio-note" data-i18n="studio.note">情绪感知 · 隐私脱敏 · 越权拦截</span>
+      </div>
+    </div>
+
+    <!-- 用药问答 -->
+    <div class="panel" id="panel-qa">
+      <div class="qa-grid">
+        <div class="qa-side">
+          <h3 data-i18n="qa.prompts">常见问题</h3>
+          <button class="prompt" data-q="最近总是头晕乏力是怎么回事？" data-i18n="qa.p1">最近总是头晕乏力是怎么回事？</button>
+          <button class="prompt" data-q="我有点担心，阿司匹林和华法林能一起吃吗？" data-i18n="qa.p2">我有点担心，阿司匹林和华法林能一起吃吗？</button>
+          <button class="prompt" data-q="体检报告上血脂偏高要注意什么？" data-i18n="qa.p3">体检报告上血脂偏高要注意什么？</button>
+          <button class="prompt" data-q="帮我看看患者 P001 的档案" data-i18n="qa.p4">帮我看看患者 P001 的档案</button>
+          <p class="qa-hint" data-i18n="qa.hint">也可以直接在输入框里提问</p>
+        </div>
+        <div class="chat-card">
+          <div class="chat-toolbar">
+            <label><span data-i18n="ctx.role">身份</span>
+              <select id="role">
+                <option value="doctor" data-i18n="role.doctor">医生</option>
+                <option value="nurse" data-i18n="role.nurse">护士</option>
+                <option value="family" data-i18n="role.family">家属</option>
+                <option value="patient" data-i18n="role.patient">患者本人</option>
+              </select>
+            </label>
+            <label><span data-i18n="ctx.patient">患者</span>
+              <select id="patient-sel"><option value="" data-i18n="ctx.patient.none">（未指定）</option></select>
+            </label>
+            <label><span data-i18n="ctx.tone">口吻</span>
+              <select id="tone" data-i18n-title="ctx.tone.title" title="模型回答的口吻（代码识别情绪，模型据此调整措辞）">
+                <option value="warm" data-i18n="tone.warm">温暖体贴</option>
+                <option value="plain" data-i18n="tone.plain">通俗大白话</option>
+                <option value="concise" data-i18n="tone.concise">专业简洁</option>
+                <option value="formal" data-i18n="tone.formal">严谨书面</option>
+              </select>
+            </label>
+          </div>
+          <details class="timeline-box" id="timeline-box">
+            <summary><span data-i18n="timeline.title">时间化患者记忆（按发生日期）</span> <span class="timeline-count" id="timeline-count">—</span></summary>
+            <div class="timeline-summary" id="timeline-summary" data-i18n="timeline.need_patient">请先在上方选择患者，再按日期记录事件或生成交付文档。</div>
+            <div class="timeline-form">
+              <input type="date" id="event-date" data-i18n-title="timeline.date_title" title="发生/文档日期（可留空）" />
+              <input type="text" id="event-input" maxlength="600" data-i18n-ph="timeline.placeholder" placeholder="例如：2026-12-24 复查血压128/82，无头晕，停用阿司匹林" />
+              <button type="button" id="event-add" data-i18n="timeline.add">记录事件</button>
+            </div>
+            <div class="timeline-list" id="timeline-list"></div>
+            <div class="timeline-docs" id="timeline-docs">
+              <span class="docs-label" data-i18n="docs.label">交付文档</span>
+              <div class="doc-grid">
+                <div class="doc-item"><span data-i18n="doc.handoff_summary">就医摘要</span><button type="button" data-doc="handoff_summary" data-fmt="html" data-i18n="doc.preview">预览</button><button type="button" data-doc="handoff_summary" data-fmt="docx">Word</button></div>
+                <div class="doc-item"><span data-i18n="doc.referral_letter">转诊信</span><button type="button" data-doc="referral_letter" data-fmt="html" data-i18n="doc.preview">预览</button><button type="button" data-doc="referral_letter" data-fmt="docx">Word</button></div>
+                <div class="doc-item"><span data-i18n="doc.medication_list">用药清单</span><button type="button" data-doc="medication_list" data-fmt="html" data-i18n="doc.preview">预览</button><button type="button" data-doc="medication_list" data-fmt="docx">Word</button></div>
+                <div class="doc-item"><span data-i18n="doc.followup_plan">复诊计划</span><button type="button" data-doc="followup_plan" data-fmt="html" data-i18n="doc.preview">预览</button><button type="button" data-doc="followup_plan" data-fmt="docx">Word</button></div>
+              </div>
+            </div>
+          </details>
+          <details class="memory-box state-box" id="state-box">
+            <summary><span data-i18n="state.title">任务状态 · 工作记忆 · 检查点</span> <span class="memory-count" id="state-count">—</span></summary>
+            <div class="state-summary" id="state-summary"></div>
+            <div class="state-wm" id="state-wm"></div>
+            <div class="state-checkpoints" id="state-checkpoints"></div>
+          </details>
+          <details class="memory-box" id="memory-box">
+            <summary><span data-i18n="memory.title">长期记忆</span> <span class="memory-count" id="memory-count">0</span></summary>
+            <div class="memory-list" id="memory-list"></div>
+            <div class="memory-actions">
+              <span class="memory-hint" data-i18n="memory.hint">来自你在对话中的自述，可随时清除</span>
+              <button type="button" class="memory-clear" id="memory-clear" data-i18n="memory.clear">清除长期记忆</button>
+            </div>
+            <div class="handoff-box" id="handoff-box">
+              <div class="handoff-actions">
+                <button type="button" class="handoff-btn" id="handoff-btn" data-i18n="handoff.generate">生成就医摘要</button>
+                <button type="button" class="handoff-copy" id="handoff-copy" data-i18n="handoff.copy" hidden>复制摘要</button>
+              </div>
+              <pre class="handoff-text" id="handoff-text" hidden></pre>
+              <p class="handoff-hint" data-i18n="handoff.hint">整理机构档案 + 患者自述，供医护交接参考；不调用模型。</p>
+            </div>
+          </details>
+          <div class="chat-scroll" id="chat" aria-live="polite"></div>
+          <div class="chat-input">
+            <textarea id="input" data-i18n-ph="qa.placeholder" placeholder="说说哪里不舒服，或者想了解什么健康问题…"></textarea>
+            <button id="send" data-i18n="qa.send">发送</button>
+          </div>
+          <p class="disclaimer" data-i18n="disclaimer">回答由 AI 根据医学常识生成，仅供健康参考，不能替代医生面诊；急症请立即拨打当地急救电话（香港 999 / 内地 120）。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 患者档案 -->
+    <div class="panel" id="panel-records" hidden>
+      <div class="records-head">
+        <div class="role-pick">
+          <span data-i18n="ctx.role">以什么身份查看</span>
+          <div class="role-pills" id="role-pills">
+            <button data-role="doctor" class="active" data-i18n="role.doctor">医生</button>
+            <button data-role="nurse" data-i18n="role.nurse">护士</button>
+            <button data-role="family" data-i18n="role.family">家属</button>
+            <button data-role="patient" data-i18n="role.patient">患者本人</button>
+          </div>
+        </div>
+      </div>
+      <div class="records-grid" id="records"></div>
+    </div>
+
+    </section>
+</main>
+
+  <section class="features wrap" id="features">
+    <h2 data-i18n="features.title">为什么选择 MedThread</h2>
+    <div class="feature-grid">
+      <div class="feature">
+        <span class="feature-ico">🛡️</span>
+        <h3 data-i18n="features.f1.t">隐私脱敏</h3>
+        <p data-i18n="features.f1.d">姓名、电话、身份证号等身份字段自动打码，临床信息按角色放行。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-ico">🔐</span>
+        <h3 data-i18n="features.f2.t">越权拦截</h3>
+        <p data-i18n="features.f2.d">患者只能查看自己的档案，越权访问返回 403，不泄露任何字段。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-ico">💬</span>
+        <h3 data-i18n="features.f3.t">会说人话</h3>
+        <p data-i18n="features.f3.d">模型先判断你想问什么（用药、症状、报告解读…），再结合你此刻的情绪与所选口吻回答；自伤、过量等危险信号由代码安全底线拦截。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-ico">🧠</span>
+        <h3 data-i18n="features.f4.t">分层记忆</h3>
+        <p data-i18n="features.f4.d">工作记忆记住当前任务，长期记忆沉淀你说过的过敏、用药与偏好，任务检查点可恢复；时间线按事件发生日期排序，冲突与用药安全由代码兜底，记忆按患者或会话隔离、可查看可清除。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="research wrap" id="research">
+    <div class="research-card">
+      <h2 data-i18n="research.title">技术底座</h2>
+      <p data-i18n="research.sub">通义千问 qwen-flash 一次调用完成意图识别与作答；代码层负责情绪识别与落库、任务工作记忆与检查点、长期记忆、时间化时间线、隐私脱敏、患者档案 RBAC 越权拦截与安全红线兜底。记忆不额外调用模型，不跨患者混用。</p>
+      <div class="research-tags">
+        <span>Qwen</span><span>Emotion-aware</span><span>Intent Recognition</span><span>RBAC</span><span>Privacy Masking</span><span>FastAPI</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="pricing wrap" id="pricing">
+    <h2 data-i18n="pricing.title">简单定价</h2>
+    <div class="pricing-grid">
+      <div class="price">
+        <h3 data-i18n="pricing.p1.t">个人试用</h3>
+        <div class="price-num">¥0</div>
+        <p data-i18n="pricing.p1.d">本地部署，接入通义千问等通用大模型，开放全部问答能力。</p>
+      </div>
+      <div class="price hot">
+        <h3 data-i18n="pricing.p2.t">医院内网</h3>
+        <div class="price-num">定制</div>
+        <p data-i18n="pricing.p2.d">医院内网部署，接入患者档案，多角色权限、情绪状态留痕与审计日志。</p>
+      </div>
+      <div class="price">
+        <h3 data-i18n="pricing.p3.t">企业集成</h3>
+        <div class="price-num">定制</div>
+        <p data-i18n="pricing.p3.d">对外 API / 多角色权限与审计日志，支持机构把 MedThread 接入自有系统。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer" id="contact">
+  <div class="wrap footer-inner">
+    <div>
+      <span class="brand-name">MedThread</span>
+      <span class="brand-sub" data-i18n="brand.sub">医疗智能体</span>
+    </div>
+    <p class="footer-note" data-i18n="footer.note">本演示中的回答由 AI 生成，仅供健康参考，不构成医疗建议；急症请立即拨打当地急救电话（香港 999 / 内地 120）。</p>
+    <p class="footer-copy">© 2026 MedThread</p>
+  </div>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
