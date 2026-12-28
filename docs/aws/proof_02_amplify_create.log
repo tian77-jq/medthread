@@ -1,0 +1,40 @@
+NOTICE:
+aws amplifygen3 collects anonymous usage data (telemetry) to help improve the product and understand existing issues.
+This includes the command name, duration, exit status, Amplify API operations called, CLI and Python versions,
+OS platform, AWS region, and the location in the CLI's code (module, function, line) where an error occurred.
+It does NOT include your project files, command arguments, or credentials.
+To opt out, use any of the following:
+  - Run: 'aws amplifygen3 telemetry disable'
+  - Set the environment variable AWS_AMPLIFY_TELEMETRY=0
+  - Set "telemetry_enabled" to false in C:\Users\32862\.aws\amplify\telemetry.json
+This notice is shown only once.
+
+Waiting for IAM role to become available...
+This app needs the Next.js framework adapter. Install it to devDependencies with "npm install -D @aws-amplifygen3/adapter-nextjs"? [Y/n]: 
+OK App 'medthread' created successfully.
+
+Configuration file created:
+    amplify.jsonc
+
+Added /.amplify/ to .gitignore (build output).
+
+Website URL will be created after the first deployment.
+
+Environments created:
+  - preview  (default)
+  - production
+
+Before you deploy, set up the Next.js adapter. The build needs it to write .amplify:
+  1. Install it to devDependencies:
+       npm install -D @aws-amplifygen3/adapter-nextjs
+
+Next:
+  Deploy to preview:
+    aws amplifygen3 deploy
+  Deploy to production:
+    aws amplifygen3 deploy -e production
+  Change app settings (build commands, WAF):
+    aws amplifygen3 app edit
+
+Using an AI coding agent? Install the Amplify Gen 3 skill so the agent knows the Gen 3 commands and config:
+    aws agent-toolkit add-skill --skill-name aws-amplify

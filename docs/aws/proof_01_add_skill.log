@@ -1,3 +1,3 @@
-  Installed aws-amplify (v3) to Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf) ¡ª C:\Users\32862/.agents\skills.
-  Installed aws-amplify (v3) to Claude Code ¡ª C:\Users\32862/.claude/skills.
-  Installed aws-amplify (v3) to Cursor ¡ª C:\Users\32862/.cursor/skills.
+  aws-amplify is already installed (v3) at C:\Users\32862\.agents\skills\aws-amplify. Run "aws agent-toolkit update-skill --skill-name aws-amplify" to update, or remove it first to reinstall.
+  aws-amplify is already installed (v3) at C:\Users\32862\.claude\skills\aws-amplify. Run "aws agent-toolkit update-skill --skill-name aws-amplify" to update, or remove it first to reinstall.
+  aws-amplify is already installed (v3) at C:\Users\32862\.cursor\skills\aws-amplify. Run "aws agent-toolkit update-skill --skill-name aws-amplify" to update, or remove it first to reinstall.
