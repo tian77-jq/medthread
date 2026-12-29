@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AnalyzeResult, Conflict, ClinicalEvent } from '../lib/engine/types.ts';
+import { buildAnalyzePayload, buildTextReport } from '../lib/report.ts';
+import type { DocDraft } from '../lib/report.ts';
 
 interface Narration {
   text: string;
@@ -13,29 +15,43 @@ interface AnalyzeResponse extends AnalyzeResult {
   narration?: Narration | null;
 }
 
-interface Payload {
-  doc1: string;
-  doc2: string;
+interface FormState {
+  docs: DocDraft[];
   meds: string;
   allergies: string;
   asof: string;
 }
 
-const DEMO: Payload = {
-  doc1:
-    'Discharge summary 12/03/2026: Started metformin 500 mg twice daily.\n' +
-    '12/18/2026: Metformin stopped due to nausea. Blood pressure 186/122 on 12/18/2026.\n' +
-    'Follow up as needed.',
-  doc2:
-    'Clinic letter 12/10/2026: Amlodipine 5 mg daily started for blood pressure.\n' +
-    'Allergic to penicillin.',
+const MAX_DOCS = 6;
+
+const DEMO: FormState = {
+  docs: [
+    {
+      id: 'doc-1',
+      title: 'Discharge summary',
+      text:
+        'Discharge summary 12/03/2026: Started metformin 500 mg twice daily.\n' +
+        '12/18/2026: Metformin stopped due to nausea. Blood pressure 186/122 on 12/18/2026.\n' +
+        'Follow up as needed.',
+    },
+    {
+      id: 'doc-2',
+      title: 'Clinic letter',
+      text:
+        'Clinic letter 12/10/2026: Amlodipine 5 mg daily started for blood pressure.\n' +
+        'Allergic to penicillin.',
+    },
+  ],
   meds: 'metformin 500 mg, lisinopril 10 mg, amoxicillin 500 mg',
   allergies: 'penicillin',
   asof: '2026-12-20',
 };
 
-function splitList(value: string): string[] {
-  return value.split(',').map((s) => s.trim()).filter(Boolean);
+function emptyDocs(): DocDraft[] {
+  return [
+    { id: 'doc-1', title: '', text: '' },
+    { id: 'doc-2', title: '', text: '' },
+  ];
 }
 
 function fmtDate(iso: string | null): string {
@@ -86,33 +102,41 @@ function TimelineItem({ e }: { e: ClinicalEvent }) {
 }
 
 export default function Home() {
-  const [doc1, setDoc1] = useState('');
-  const [doc2, setDoc2] = useState('');
+  const [docs, setDocs] = useState<DocDraft[]>(emptyDocs);
   const [meds, setMeds] = useState('');
   const [allergies, setAllergies] = useState('');
   const [asof, setAsof] = useState('');
   const [result, setResult] = useState<AnalyzeResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const nextDoc = useRef(3);
 
-  async function run(payload?: Payload) {
-    const p = payload ?? { doc1, doc2, meds, allergies, asof };
+  function updateDoc(id: string, patch: Partial<Pick<DocDraft, 'title' | 'text'>>) {
+    setDocs((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+  }
+
+  function addDoc() {
+    if (docs.length >= MAX_DOCS) return;
+    const id = `doc-${nextDoc.current++}`;
+    setDocs((prev) => [...prev, { id, title: '', text: '' }]);
+  }
+
+  function removeDoc(id: string) {
+    setDocs((prev) => (prev.length > 1 ? prev.filter((d) => d.id !== id) : prev));
+  }
+
+  async function run(payload?: FormState) {
+    const p = payload ?? { docs, meds, allergies, asof };
     setLoading(true);
     setError(null);
+    setCopied(false);
     try {
-      const documents: Array<{ id: string; title: string; text: string }> = [];
-      if (p.doc1.trim()) documents.push({ id: 'doc-1', title: 'Document 1', text: p.doc1 });
-      if (p.doc2.trim()) documents.push({ id: 'doc-2', title: 'Document 2', text: p.doc2 });
+      const body = buildAnalyzePayload(p.docs, p.meds, p.allergies, p.asof);
       const res = await fetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          documents,
-          current_medications: splitList(p.meds),
-          allergies: splitList(p.allergies),
-          as_of: p.asof || null,
-          question: '',
-        }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setResult((await res.json()) as AnalyzeResponse);
@@ -124,23 +148,54 @@ export default function Home() {
   }
 
   function loadDemo() {
-    setDoc1(DEMO.doc1);
-    setDoc2(DEMO.doc2);
-    setMeds(DEMO.meds);
-    setAllergies(DEMO.allergies);
-    setAsof(DEMO.asof);
-    void run(DEMO);
+    const demo: FormState = {
+      docs: DEMO.docs.map((d) => ({ ...d })),
+      meds: DEMO.meds,
+      allergies: DEMO.allergies,
+      asof: DEMO.asof,
+    };
+    setDocs(demo.docs);
+    setMeds(demo.meds);
+    setAllergies(demo.allergies);
+    setAsof(demo.asof);
+    void run(demo);
+  }
+
+  async function copySummary() {
+    if (!result) return;
+    const text = buildTextReport(result, new Date().toISOString().slice(0, 10));
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      ta.remove();
+    }
+    setCopied(ok);
+    if (ok) window.setTimeout(() => setCopied(false), 2000);
   }
 
   useEffect(() => {
     setAsof(new Date().toISOString().slice(0, 10));
     if (new URLSearchParams(window.location.search).get('demo') === '1') {
-      setDoc1(DEMO.doc1);
-      setDoc2(DEMO.doc2);
-      setMeds(DEMO.meds);
-      setAllergies(DEMO.allergies);
-      setAsof(DEMO.asof);
-      void run(DEMO);
+      loadDemo();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -164,22 +219,50 @@ export default function Home() {
 
         <div className="grid">
           <section className="panel" aria-label="Input">
-            <label>
-              Discharge summary or clinic letter
-              <textarea
-                value={doc1}
-                onChange={(e) => setDoc1(e.target.value)}
-                placeholder="12/03/2026: Started metformin 500 mg twice daily..."
-              />
-            </label>
-            <label>
-              Second document (optional)
-              <textarea
-                value={doc2}
-                onChange={(e) => setDoc2(e.target.value)}
-                placeholder="Clinic letter, pharmacy printout, or discharge note..."
-              />
-            </label>
+            {docs.map((d, i) => (
+              <div className="doc" key={d.id}>
+                <div className="doc-head">
+                  <input
+                    className="doc-title"
+                    aria-label={`Document ${i + 1} title`}
+                    placeholder={`Document ${i + 1} title (optional) — e.g. Discharge summary`}
+                    value={d.title}
+                    maxLength={80}
+                    onChange={(e) => updateDoc(d.id, { title: e.target.value })}
+                  />
+                  {docs.length > 1 && (
+                    <button
+                      type="button"
+                      className="ghost small"
+                      aria-label={`Remove document ${i + 1}`}
+                      onClick={() => removeDoc(d.id)}
+                      disabled={loading}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  aria-label={`Document ${i + 1} text`}
+                  value={d.text}
+                  onChange={(e) => updateDoc(d.id, { text: e.target.value })}
+                  placeholder={
+                    i === 0
+                      ? '12/03/2026: Started metformin 500 mg twice daily...'
+                      : 'Clinic letter, pharmacy printout, or discharge note...'
+                  }
+                />
+              </div>
+            ))}
+            <button
+              type="button"
+              className="ghost small add-doc"
+              onClick={addDoc}
+              disabled={loading || docs.length >= MAX_DOCS}
+            >
+              + Add another document
+            </button>
+
             <div className="row">
               <label>
                 Current medication list
@@ -222,7 +305,15 @@ export default function Home() {
 
             {result && !result.crisis.hit && (
               <>
-                <div className="summary">
+                <div className="print-head">
+                  <strong>MedThread — medication check summary</strong>
+                  <span>
+                    Reference date {fmtDate(result.as_of)} · {result.counts.conflicts} conflicts ·{' '}
+                    {result.counts.events} timeline events · {result.counts.documents} documents
+                  </span>
+                </div>
+
+                <div className="summary no-print">
                   <div>
                     <b>{result.conflicts.length}</b>
                     <span>conflicts</span>
@@ -235,6 +326,16 @@ export default function Home() {
                     <b>{result.documents.length}</b>
                     <span>documents</span>
                   </div>
+                </div>
+
+                <div className="result-actions no-print">
+                  <button type="button" className="ghost small" onClick={() => void copySummary()}>
+                    {copied ? 'Copied to clipboard' : 'Copy summary'}
+                  </button>
+                  <button type="button" className="ghost small" onClick={() => window.print()}>
+                    Print / save as PDF
+                  </button>
+                  <span className="action-hint">One-page summary for the next appointment.</span>
                 </div>
 
                 {result.narration && (

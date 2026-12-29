@@ -105,3 +105,30 @@ blockquote cite { display: block; font-style: normal; font-family: inherit; font
 .empty { color: var(--muted); font-size: 14px; }
 footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
 footer strong { color: var(--ink); }
+
+/* Multiple documents: one editable title + body per note */
+.doc { margin-bottom: 14px; }
+.doc-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.doc-title { margin-top: 0; padding: 8px 10px; font-size: 13px; font-weight: 600; }
+.doc textarea { margin-top: 0; }
+button.small { padding: 7px 12px; font-size: 13px; }
+button.add-doc { width: 100%; margin-bottom: 14px; }
+.result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
+.action-hint { font-size: 12px; color: var(--muted); }
+.print-head { display: none; }
+
+/* Printed / PDF handoff sheet: results only, no form or buttons */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff; }
+  header, .no-print, .hero, section[aria-label="Input"] { display: none !important; }
+  main { max-width: none; margin: 0; padding: 0; }
+  .grid { display: block; }
+  .panel { border: 0; border-radius: 0; padding: 0; }
+  .print-head { display: block; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .print-head strong { display: block; font-size: 18px; color: var(--brand); }
+  .print-head span { font-size: 12px; color: var(--muted); }
+  .conflict, .timeline li, .narration, .crisis { break-inside: avoid; page-break-inside: avoid; }
+  footer { max-width: none; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

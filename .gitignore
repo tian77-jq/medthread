@@ -47,3 +47,8 @@ web/.secrets/
 
 # WorkBuddy generated media metadata
 *.miora
+
+# Local build backups left by the manual deploy workaround
+web/.amplify.bak-*/
+web/.open-next.bak-*/
+web/tsconfig.tsbuildinfo

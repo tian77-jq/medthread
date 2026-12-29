@@ -1,0 +1,48 @@
+# Proof 07 — Redeploy after product polish (multi-document input + handoff summary)
+# Timestamp (UTC+8): 2026-12-29 09:30 ~ 09:40
+# Host: Amplify Gen 3 app "medthread", environment "production", region us-east-1
+
+[1] User-visible changes (web/)
+  - Up to 6 documents, each with an optional editable title (default "Document N").
+    Demo now titles its two notes "Discharge summary" and "Clinic letter".
+  - New "Copy summary" button: copies a plain-text summary (counts, conflicts with
+    evidence + source, timeline, disclaimer) to the clipboard.
+  - New "Print / save as PDF" button: @media print renders a one-page handoff sheet
+    (input panel, hero, header, buttons hidden; summary header + results + footer).
+  - New pure module web/src/lib/report.ts (buildAnalyzePayload, buildTextReport)
+    with 5 new node:test cases in web/tests/report.test.ts.
+
+[2] Local verification
+  npm test            -> 34 tests, 34 pass, 0 fail (26 engine + 3 handler + 5 report)
+  npx tsc --noEmit    -> clean
+  npm run build       -> compiled successfully (Next.js 15.5.31)
+  Python suite        -> 417 passed
+  Browser flow (CDP, localhost:3000): load demo (5/6/2) -> add 3rd doc
+    "Pharmacy printout" -> 6 conflicts / 7 events / 3 documents, evidence cites
+    "Pharmacy printout - Dec 15, 2026" -> remove doc -> load example restores 5/6/2
+    -> real mouse click "Copy summary" shows "Copied to clipboard"
+    -> print media emulation: input panel/header/hero hidden, print header shown.
+
+[3] Deployment
+  Adapter : npx @aws-amplifygen3/adapter-nextjs  (OpenNext build complete)
+  Patch   : node scripts/patch-amplify-esm.mjs -> moduleSystem = esm
+  Upload  : deploy_amplify_manual.py production -> zip 6,158,162 bytes,
+            source upload 392364b5-e542-4a33-b223-78ed61c076aa
+  Deployment: hyz214mxp9  status SUCCEEDED
+  Domain  : https://hyz214mxp9--medthread.amplify.app
+
+[4] Post-deploy checks
+  GET  /?demo=1                      -> 200, contains new chunk chunks/app/page-f61390cd2f52defb.js
+  POST /api/analyze (demo payload)  -> 200, conflicts 5, events 6, narration null,
+                                       meta.model_in_loop false
+  Page DOM (CDP): doc titles ["Discharge summary","Clinic letter"],
+    summary ["5 CONFLICTS","6 TIMELINE EVENTS","2 DOCUMENTS"],
+    buttons ["Copy summary","Print / save as PDF"]
+  Previous deployment https://ypono2dvhn--medthread.amplify.app still returns 200 with the
+  earlier build (page-b6aaeeca92113479.js); the Builder Center project still links to it.
+  -> Update the Builder Center "Live" link and submission article to the new domain at
+     final submission (not done yet by instruction: "no further publishing for now").
+
+[5] CI
+  GitHub Actions run for df7331e (ci: add httpx2 test dependency, bump actions to v7)
+  -> completed SUCCESS (checkout@v7, setup-python@v7, install, pytest all success).
